@@ -31,6 +31,8 @@ SITES = {
     "Pinterest": "https://pinterest.com/{}"
 }
 
+PHOTO_URL = "https://i.imgur.com/Pt7yXd3.png"
+
 def get_main_menu():
     markup = types.InlineKeyboardMarkup(row_width=2)
     btn_search = types.InlineKeyboardButton("🔎 Поиск соцсетей", callback_data="menu_search")
@@ -42,7 +44,11 @@ def get_main_menu():
 
 @bot.message_handler(commands=["start"])
 def start(m):
-    bot.send_message(m.chat.id, "💀 Добро пожаловать в **Приват такопи**.\nВыбери модуль:", parse_mode="Markdown", reply_markup=get_main_menu())
+    caption = "💀 Добро пожаловать в **Приват такопи**.\nВыбери модуль:"
+    try:
+        bot.send_photo(m.chat.id, PHOTO_URL, caption=caption, parse_mode="Markdown", reply_markup=get_main_menu())
+    except:
+        bot.send_message(m.chat.id, caption, parse_mode="Markdown", reply_markup=get_main_menu())
 
 @bot.callback_query_handler(func=lambda call: True)
 def callback(call):
