@@ -42,7 +42,7 @@ def get_main_menu():
 
 @bot.message_handler(commands=["start"])
 def start(m):
-    bot.send_message(m.chat.id, "🕵️ Добро пожаловать в Prozvon OSINT.\nВыбери модуль:", reply_markup=get_main_menu())
+    bot.send_message(m.chat.id, "💀 Добро пожаловать в **Приват такопи**.\nВыбери модуль:", parse_mode="Markdown", reply_markup=get_main_menu())
 
 @bot.callback_query_handler(func=lambda call: True)
 def callback(call):
@@ -63,7 +63,6 @@ def callback(call):
 def handle_text(m):
     q = m.text.strip()
     
-    # 1. Обработка номера телефона
     if re.match(r"^\+?\d{10,15}$", q):
         bot.reply_to(m, "⏳ Анализирую номер...")
         clean_num = re.sub(r"\D", "", q)
@@ -75,7 +74,6 @@ def handle_text(m):
         bot.reply_to(m, text)
         return
 
-    # 2. Обработка IP
     if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", q):
         bot.reply_to(m, "⏳ Ищу IP...")
         try:
@@ -86,7 +84,6 @@ def handle_text(m):
             bot.reply_to(m, "❌ Ошибка при поиске IP.")
         return
 
-    # 3. Обработка Email (Утечки)
     if "@" in q and "." in q:
         bot.reply_to(m, "⏳ Ищу email...")
         try:
@@ -98,22 +95,18 @@ def handle_text(m):
             bot.reply_to(m, "❌ Ошибка API утечек.")
         return
 
-    # 4. Обработка никнейма (Соцсети + Генерация ссылок)
     if "@" in q or re.match(r"^[a-zA-Z0-9_]{3,32}$", q):
         nick = q.replace("@", "")
         bot.reply_to(m, f"⏳ Ищу данные по нику: {nick}...")
         
         text = f"🔎 Результаты для: {nick}\n\n"
         
-        # Ссылки на профили
         for name, url in SITES.items():
             text += f"🔗 {name}: {url.format(nick)}\n"
             
-        # Поиск в поисковиках
         text += f"\n🌐 Поиск в Google:\nhttps://www.google.com/search?q=%22{nick}%22\n"
         text += f"🌐 Поиск в Yandex:\nhttps://yandex.ru/search/?text=%22{nick}%22\n"
         
-        # Проверка в Telegram
         try:
             r = requests.get(f"https://t.me/{nick}", timeout=5)
             if "tgme_page_title" in r.text:
