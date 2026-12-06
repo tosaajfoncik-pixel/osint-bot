@@ -31,7 +31,8 @@ SITES = {
     "Pinterest": "https://pinterest.com/{}"
 }
 
-PHOTO_URL = "https://i.imgur.com/Pt7yXd3.png"
+# Прямая ссылка на картинку
+PHOTO_URL = "https://i.imgur.com/HVfJaho.jpeg"
 
 def get_main_menu():
     markup = types.InlineKeyboardMarkup(row_width=2)
