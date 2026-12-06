@@ -22,7 +22,14 @@ def run_server():
 
 threading.Thread(target=run_server, daemon=True).start()
 
-SITES = {"GitHub": "https://github.com/{}", "Instagram": "https://instagram.com/{}", "Twitter": "https://twitter.com/{}", "VK": "https://vk.com/{}", "TikTok": "https://tiktok.com/@{}}", "Pinterest": "https://pinterest.com/{}"}
+SITES = {
+    "VK": "https://vk.com/{}",
+    "Instagram": "https://instagram.com/{}",
+    "Twitter": "https://twitter.com/{}",
+    "TikTok": "https://tiktok.com/@{}",
+    "GitHub": "https://github.com/{}",
+    "Pinterest": "https://pinterest.com/{}"
+}
 
 def get_main_menu():
     markup = types.InlineKeyboardMarkup(row_width=2)
@@ -41,7 +48,7 @@ def start(m):
 def callback(call):
     if call.data == "menu_search":
         bot.answer_callback_query(call.id)
-        bot.send_message(call.message.chat.id, "Отправь никнейм (@durov).")
+        bot.send_message(call.message.chat.id, "Отправь никнейм (например, @durov), и я выдам ссылки на его профили.")
     elif call.data == "menu_phone":
         bot.answer_callback_query(call.id)
         bot.send_message(call.message.chat.id, "Отправь номер телефона (например, +79001234567).")
@@ -59,7 +66,7 @@ def handle_text(m):
     # 1. Обработка номера телефона
     if re.match(r"^\+?\d{10,15}$", q):
         bot.reply_to(m, "⏳ Анализирую номер...")
-        clean_num = re.sub(r"\D", "", q) # Оставляем только цифры
+        clean_num = re.sub(r"\D", "", q)
         text = f"📱 Номер: {q}\n\n"
         text += f"🔗 VK: https://vk.com/search?c%5Bq%5D={clean_num}\n"
         text += f"🔗 WhatsApp: https://wa.me/{clean_num}\n"
@@ -91,20 +98,33 @@ def handle_text(m):
             bot.reply_to(m, "❌ Ошибка API утечек.")
         return
 
-    # 4. Обработка никнейма (Соцсети)
-    nick = q.replace("@", "")
-    msg = bot.reply_to(m, f"⏳ Ищу профиль {nick}...")
-    found = []
-    for name, url in SITES.items():
+    # 4. Обработка никнейма (Соцсети + Генерация ссылок)
+    if "@" in q or re.match(r"^[a-zA-Z0-9_]{3,32}$", q):
+        nick = q.replace("@", "")
+        bot.reply_to(m, f"⏳ Ищу данные по нику: {nick}...")
+        
+        text = f"🔎 Результаты для: {nick}\n\n"
+        
+        # Ссылки на профили
+        for name, url in SITES.items():
+            text += f"🔗 {name}: {url.format(nick)}\n"
+            
+        # Поиск в поисковиках
+        text += f"\n🌐 Поиск в Google:\nhttps://www.google.com/search?q=%22{nick}%22\n"
+        text += f"🌐 Поиск в Yandex:\nhttps://yandex.ru/search/?text=%22{nick}%22\n"
+        
+        # Проверка в Telegram
         try:
-            r = requests.get(url.format(nick), timeout=5, headers={"User-Agent": "Mozilla/5.0"})
-            if r.status_code == 200: found.append(f"{name}: {url.format(nick)}")
-        except: pass
-    
-    if found:
-        bot.edit_message_text(f"✅ {nick} найден в:\n\n" + "\n".join(found), m.chat.id, msg.message_id)
-    else:
-        bot.edit_message_text(f"❌ {nick} не найден в популярных соцсетях.", m.chat.id, msg.message_id)
+            r = requests.get(f"https://t.me/{nick}", timeout=5)
+            if "tgme_page_title" in r.text:
+                text += f"\n✈️ Telegram: Аккаунт существует (https://t.me/{nick})\n"
+            else:
+                text += f"\n✈️ Telegram: Аккаунт не найден\n"
+        except:
+            pass
+            
+        bot.reply_to(m, text)
+        return
 
 print("Меню-бот запущен!")
 bot.polling(none_stop=True)
