@@ -6,7 +6,7 @@ import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
 
-BOT_TOKEN = "9266145572:AAF6w6p8eQxPKD3uB0mYHnZBa_7p6dw1xCI" # Замени на новый токен!
+BOT_TOKEN = "9266145572:AAGv6DxYjGk0g1vFkTDJnjiqcmME2Qxh7j0" # Замени на новый токен!
 bot = telebot.TeleBot(BOT_TOKEN)
 
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
