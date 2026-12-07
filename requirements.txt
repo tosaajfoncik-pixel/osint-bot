@@ -1,2 +1,7 @@
 pyTelegramBotAPI
 requests
+dnspython
+python-whois
+qrcode
+Pillow
+beautifulsoup4
