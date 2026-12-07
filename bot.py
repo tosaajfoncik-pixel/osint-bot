@@ -14,7 +14,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
 import io
 
-BOT_TOKEN = "9266145572:AAGv6DxYjGk0g1vFkTDJnjiqcmME2Qxh7j0" 
+# ВСТАВЬ СЮДА НОВЫЙ ТОКЕН!
+BOT_TOKEN = "9266145572:AAEn3oNieS_qjJ3QGvw5dlxRmX4K-GH-fYw" 
 bot = telebot.TeleBot(BOT_TOKEN)
 
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
@@ -35,7 +36,6 @@ PHOTO_URL = "https://i.imgur.com/HVfJaho.jpeg"
 
 def get_main_menu():
     markup = types.InlineKeyboardMarkup(row_width=2)
-    # Измененные названия кнопок
     btn_search = types.InlineKeyboardButton("🕵️ Поиск по нику", callback_data="menu_search")
     btn_phone = types.InlineKeyboardButton("📞 Инфо по номеру", callback_data="menu_phone")
     btn_auto = types.InlineKeyboardButton("🚘 Проверка авто", callback_data="menu_auto")
@@ -45,15 +45,16 @@ def get_main_menu():
     btn_leaks = types.InlineKeyboardButton("📧 Проверка Email", callback_data="menu_leaks")
     btn_qr = types.InlineKeyboardButton("🔲 Создать QR", callback_data="menu_qr")
     btn_help = types.InlineKeyboardButton("💬 Связь с админом", url="https://t.me/f4lout")
-    
     markup.add(btn_search, btn_phone, btn_auto, btn_domain, btn_ip, btn_tg, btn_leaks, btn_qr, btn_help)
     return markup
 
 @bot.message_handler(commands=["start"])
 def start(m):
     caption = "💀 Добро пожаловать в **Приват такопи**.\nВыбери модуль или отправь фото для EXIF-анализа:"
-    try: bot.send_photo(m.chat.id, PHOTO_URL, caption=caption, parse_mode="Markdown", reply_markup=get_main_menu())
-    except: bot.send_message(m.chat.id, caption, parse_mode="Markdown", reply_markup=get_main_menu())
+    try: 
+        bot.send_photo(m.chat.id, PHOTO_URL, caption=caption, parse_mode="Markdown", reply_markup=get_main_menu())
+    except: 
+        bot.send_message(m.chat.id, caption, parse_mode="Markdown", reply_markup=get_main_menu())
 
 @bot.callback_query_handler(func=lambda call: True)
 def callback(call):
