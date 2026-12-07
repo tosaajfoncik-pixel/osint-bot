@@ -6,7 +6,7 @@ import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
 
-BOT_TOKEN = "9266145572:AAF6w6p8eQxPKD3uB0mYHnZBa_7p6dw1xCI"
+BOT_TOKEN = "ВСТАВЬ_СЮДА_НОВЫЙ_ТОКЕН"
 bot = telebot.TeleBot(BOT_TOKEN)
 
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
@@ -76,7 +76,6 @@ def callback(call):
 def handle_text(m):
     q = m.text.strip()
     
-    # 1. АВТОПРОБИВ (VIN или Госномер)
     if re.match(r"^[A-Z0-9]{17}$", q, re.IGNORECASE) or re.match(r"^[А-ЯA-Z]\d{3}[А-ЯA-Z]{2}\d{2,3}$", q, re.IGNORECASE):
         text = f"🚗 **Автопробив по:** `{q}`\n\n"
         text += f"1️⃣ **Автотека:**\nhttps://autoteka.ru/search/?q={q}\n\n"
@@ -88,7 +87,6 @@ def handle_text(m):
         bot.reply_to(m, text, parse_mode="Markdown")
         return
 
-    # 2. Домены (WHOIS)
     if re.match(r"^[a-zA-Z0-9][a-zA-Z0-9\-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}$", q):
         bot.reply_to(m, "⏳ Запрашиваю WHOIS...")
         try:
@@ -102,11 +100,9 @@ def handle_text(m):
             bot.reply_to(m, f"❌ Ошибка. Проверь вручную: https://www.whois.com/whois/{q}")
         return
 
-    # 3. Номерограм (Номер телефона)
     if re.match(r"^\+?\d{10,15}$", q):
         bot.reply_to(m, "⏳ Анализирую номер...")
         clean_num = re.sub(r"\D", "", q)
-        
         text = f"📱 **Номер:** `{q}`\n\n"
         text += f"🔗 **VK:** https://vk.com/search?c%5Bq%5D={clean_num}&c%5Bsection%5D=people\n"
         text += f"🔗 **WhatsApp:** https://wa.me/{clean_num}\n"
@@ -119,16 +115,13 @@ def handle_text(m):
         bot.reply_to(m, text, parse_mode="Markdown")
         return
 
-    # 4. IP (с картами)
     if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", q):
         bot.reply_to(m, "⏳ Собираю полную информацию об IP...")
         try:
             r = requests.get(f"http://ip-api.com/json/{q}?fields=status,message,country,regionName,city,zip,lat,lon,timezone,isp,org,as,proxy,hosting,query", timeout=5).json()
-            
             if r.get("status") == "success":
                 lat = r.get('lat', 0)
                 lon = r.get('lon', 0)
-                
                 text = f"🌍 **IP Инфо:** `{q}`\n\n"
                 text += f"🏳️ **Страна:** {r.get('country', '-')} ({r.get('regionName', '-')})\n"
                 text += f"🏙 **Город:** {r.get('city', '-')} (Индекс: {r.get('zip', '-')})\n"
@@ -136,48 +129,36 @@ def handle_text(m):
                 text += f"🏢 **Организация:** {r.get('org', '-')}\n"
                 text += f"🕒 **Часовой пояс:** {r.get('timezone', '-')}\n"
                 text += f"📍 **Координаты:** {lat}, {lon}\n\n"
-                
-                is_proxy = r.get('proxy', False)
-                is_hosting = r.get('hosting', False)
-                if is_proxy or is_hosting:
+                if r.get('proxy') or r.get('hosting'):
                     text += "⚠️ **Внимание:** Это хостинг, прокси или VPN!\n\n"
                 else:
                     text += "✅ **Статус:** Обычный IP.\n\n"
-                
                 text += "🗺 **Посмотреть на карте:**\n"
                 text += f"📍 [Яндекс Карты](https://yandex.ru/maps/?pt={lon},{lat}&z=12&l=map)\n"
                 text += f"📍 [Google Maps](https://www.google.com/maps?q={lat},{lon})\n"
                 text += f"📍 [2ГИС](https://2gis.ru/geo/{lon},{lat})\n\n"
-                
                 text += f"🔗 **Whois:** https://who.is/whois-ip/ip-address/{q}\n"
                 text += f"🔗 **VirusTotal:** https://www.virustotal.com/gui/ip-address/{q}\n"
-                text += f"🔗 **Grep:** https://grep.app/search?q={q}"
-                
                 bot.reply_to(m, text, parse_mode="Markdown", disable_web_page_preview=True)
             else:
                 bot.reply_to(m, f"❌ Не удалось найти данные для IP `{q}`.", parse_mode="Markdown")
-        except Exception as e:
-            bot.reply_to(m, "❌ Ошибка при запросе к базе IP. Попробуй позже.")
+        except:
+            bot.reply_to(m, "❌ Ошибка при запросе к базе IP.")
         return
 
-    # 5. TELEGRAM ID / ЮЗЕРНЕЙМ
     if re.fullmatch(r"\d{5,12}", q) or q.startswith("@"):
         clean_tg = q.replace("@", "")
         bot.reply_to(m, f"⏳ Пробиваю Telegram: {clean_tg}...")
-        
         text = f"✈️ **Telegram-пробив:** `{clean_tg}`\n\n"
-        
         if clean_tg.isdigit():
             text += f"🆔 **ID:** `{clean_tg}`\n"
             text += f"🔗 **Ссылка:** tg://user?id={clean_tg}\n\n"
             text += "🔗 **Глубокая проверка (сторонние боты):**\n"
             text += f"• [TeleSINT](https://t.me/telesint_bot?start={clean_tg})\n"
             text += f"• [EyeOfGod](https://t.me/EyeOfGod_bot?start={clean_tg})\n"
-            text += f"• [Universal Search](https://t.me/universal_search_bot?start={clean_tg})\n"
         else:
             text += f"👤 **Юзернейм:** @{clean_tg}\n"
             text += f"🔗 **Ссылка:** https://t.me/{clean_tg}\n"
-            
             try:
                 r = requests.get(f"https://t.me/{clean_tg}", timeout=5)
                 if "tgme_page_title" in r.text:
@@ -190,20 +171,15 @@ def handle_text(m):
                     text += "❌ Аккаунт не найден или скрыт.\n"
             except:
                 pass
-            
-            text += "\n🔗 **Глубокая проверка (сторонние боты):**\n"
+            text += "\n🔗 **Глубокая проверка:**\n"
             text += f"• [TeleSINT](https://t.me/telesint_bot?start={clean_tg})\n"
             text += f"• [EyeOfGod](https://t.me/EyeOfGod_bot?start={clean_tg})\n"
-        
         bot.reply_to(m, text, parse_mode="Markdown", disable_web_page_preview=True)
         return
 
-    # 6. УЛУЧШЕННЫЙ EMAIL OSINT
     if "@" in q and "." in q:
         bot.reply_to(m, "⏳ Провожу глубокий OSINT по email...")
-        
         text = f"📧 **Email OSINT:** `{q}`\n\n"
-        
         try:
             r = requests.get(f"https://emailrep.io/{q}", timeout=10)
             if r.status_code == 200:
@@ -211,31 +187,25 @@ def handle_text(m):
                 rep = data.get("reputation", "unknown")
                 suspicious = data.get("suspicious", False)
                 references = data.get("references", 0)
-                
                 text += f"📊 **Репутация:** {rep.upper()}\n"
                 text += f"⚠️ **Подозрительный:** {'Да' if suspicious else 'Нет'}\n"
                 text += f"🔗 **Упоминаний в сети:** {references}\n"
-                
                 details = data.get("details", {})
                 if details.get("disposable"): text += "🗑 **Одноразовый:** Да\n"
                 if details.get("credentials_leaked"): text += "🔓 **Пароли утекли:** Да\n"
                 if details.get("data_breach"): text += "💾 **В утечках:** Да\n"
                 if details.get("profiles"): text += f"👤 **Профили:** {', '.join(details['profiles'])}\n"
-                
                 text += "\n"
         except:
             pass
-        
         text += "🔗 **Глубокая проверка:**\n"
         text += f"• [HaveIBeenPwned](https://haveibeenpwned.com/account/{q}) — проверить утечки\n"
         text += f"• [IntelX](https://intelx.io/?s={q}) — поиск в базах и DarkNet\n"
         text += f"• [Google](https://www.google.com/search?q=%22{q}%22) — упоминания\n"
         text += f"• [Hunter.io](https://hunter.io/search/{q}) — корпоративные связи\n"
-        
         bot.reply_to(m, text, parse_mode="Markdown", disable_web_page_preview=True)
         return
 
-    # 7. Никнейм (Соцсети)
     if "@" in q or re.match(r"^[a-zA-Z0-9_]{3,32}$", q):
         nick = q.replace("@", "")
         bot.reply_to(m, f"⏳ Ищу данные по нику: {nick}...")
@@ -247,4 +217,4 @@ def handle_text(m):
         return
 
 print("Меню-бот запущен!")
-bot.polling(none_stop=True)
+bot.polling(non_stop=True)
