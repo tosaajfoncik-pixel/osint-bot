@@ -6,7 +6,7 @@ import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import threading
 
-BOT_TOKEN = "9266145572:AAFja9eq5DWZOhCy0As0Rcbqyq-mMX7Sjog"
+BOT_TOKEN = "9266145572:AAF6w6p8eQxPKD3uB0mYHnZBa_7p6dw1xCI" # Замени на новый токен!
 bot = telebot.TeleBot(BOT_TOKEN)
 
 class SimpleHTTPRequestHandler(BaseHTTPRequestHandler):
@@ -66,27 +66,36 @@ def callback(call):
     elif call.data == "menu_domain":
         bot.send_message(call.message.chat.id, "Отправь домен (например, google.com).")
     elif call.data == "menu_ip":
-        bot.send_message(call.message.chat.id, "Отправь IP-адрес (например, 8.8.8.8). Я покажу инфо и дам ссылки на карту.")
+        bot.send_message(call.message.chat.id, "Отправь IP-адрес (например, 8.8.8.8).")
     elif call.data == "menu_tg":
-        bot.send_message(call.message.chat.id, "Отправь Telegram ID (число) или @username для сбора данных.")
+        bot.send_message(call.message.chat.id, "Отправь Telegram ID (число) или @username.")
     elif call.data == "menu_leaks":
-        bot.send_message(call.message.chat.id, "Отправь email для глубокой проверки (репутация, утечки, профили).")
+        bot.send_message(call.message.chat.id, "Отправь email для глубокой проверки.")
 
 @bot.message_handler(func=lambda m: True)
 def handle_text(m):
     q = m.text.strip()
     
+    # 1. АВТОПРОБИВ (Текстовый отчет)
     if re.match(r"^[A-Z0-9]{17}$", q, re.IGNORECASE) or re.match(r"^[А-ЯA-Z]\d{3}[А-ЯA-Z]{2}\d{2,3}$", q, re.IGNORECASE):
-        text = f"🚗 **Автопробив по:** `{q}`\n\n"
-        text += f"1️⃣ **Автотека:**\nhttps://autoteka.ru/search/?q={q}\n\n"
-        text += f"2️⃣ **Госуслуги:**\nhttps://www.gosuslugi.ru/10057/1\n\n"
-        text += f"3️⃣ **Реестр залогов:**\nhttps://reestr-zalogov.ru/search/index\n\n"
-        text += f"4️⃣ **ДТП (ГИБДД):**\nhttps://гибдд.рф/check/auto\n\n"
-        text += f"5️⃣ **Угон (ГИБДД):**\nhttps://гибдд.рф/check/auto\n\n"
-        text += f"6️⃣ **Ограничения (ФНП):**\nhttps://www.fssp.gov.ru/iss/ip\n\n"
-        bot.reply_to(m, text, parse_mode="Markdown")
+        text = f"🚗 **Отчет по авто:** `{q}`\n"
+        text += "━━━━━━━━━━━━━━━━━━\n"
+        text += f"🔍 **VIN/Номер:** {q}\n"
+        text += f"📅 **Статус проверки:** Ожидает запроса\n"
+        text += f"⚠️ **Внимание:** Прямая история (пробег, ДТП) доступна только в платных базах.\n\n"
+        text += "👇 **Нажми на кнопку ниже, чтобы получить полный отчет:**"
+        
+        markup = types.InlineKeyboardMarkup(row_width=1)
+        btn_autoteka = types.InlineKeyboardButton("🔴 Открыть Автотеку (ДТП, пробег)", url=f"https://autoteka.ru/search/?q={q}")
+        btn_gibdd = types.InlineKeyboardButton("🟢 Проверить в ГИБДД (ДТП)", url="https://гибдд.рф/check/auto")
+        btn_gosuslugi = types.InlineKeyboardButton("🔵 Госуслуги (история)", url="https://www.gosuslugi.ru/10057/1")
+        btn_zalog = types.InlineKeyboardButton("🟡 Реестр залогов", url="https://reestr-zalogov.ru/search/index")
+        markup.add(btn_autoteka, btn_gibdd, btn_gosuslugi, btn_zalog)
+        
+        bot.reply_to(m, text, parse_mode="Markdown", reply_markup=markup)
         return
 
+    # 2. Домены
     if re.match(r"^[a-zA-Z0-9][a-zA-Z0-9\-]{1,61}[a-zA-Z0-9]\.[a-zA-Z]{2,}$", q):
         bot.reply_to(m, "⏳ Запрашиваю WHOIS...")
         try:
@@ -100,6 +109,7 @@ def handle_text(m):
             bot.reply_to(m, f"❌ Ошибка. Проверь вручную: https://www.whois.com/whois/{q}")
         return
 
+    # 3. Номерограм
     if re.match(r"^\+?\d{10,15}$", q):
         bot.reply_to(m, "⏳ Анализирую номер...")
         clean_num = re.sub(r"\D", "", q)
@@ -112,9 +122,10 @@ def handle_text(m):
         text += f"🔗 **Avito:** https://www.avito.ru/all?q={clean_num}\n"
         text += f"🔗 **GetContact:** https://getcontact.com/ru/search/{clean_num}\n"
         text += f"🔗 **Truecaller:** https://www.truecaller.com/search/ru/{clean_num}"
-        bot.reply_to(m, text, parse_mode="Markdown")
+        bot.reply_to(m, text, parse_mode="Markdown", disable_web_page_preview=True)
         return
 
+    # 4. IP
     if re.fullmatch(r"\d{1,3}(\.\d{1,3}){3}", q):
         bot.reply_to(m, "⏳ Собираю полную информацию об IP...")
         try:
@@ -146,6 +157,7 @@ def handle_text(m):
             bot.reply_to(m, "❌ Ошибка при запросе к базе IP.")
         return
 
+    # 5. TELEGRAM ID
     if re.fullmatch(r"\d{5,12}", q) or q.startswith("@"):
         clean_tg = q.replace("@", "")
         bot.reply_to(m, f"⏳ Пробиваю Telegram: {clean_tg}...")
@@ -153,7 +165,7 @@ def handle_text(m):
         if clean_tg.isdigit():
             text += f"🆔 **ID:** `{clean_tg}`\n"
             text += f"🔗 **Ссылка:** tg://user?id={clean_tg}\n\n"
-            text += "🔗 **Глубокая проверка (сторонние боты):**\n"
+            text += "🔗 **Глубокая проверка:**\n"
             text += f"• [TeleSINT](https://t.me/telesint_bot?start={clean_tg})\n"
             text += f"• [EyeOfGod](https://t.me/EyeOfGod_bot?start={clean_tg})\n"
         else:
@@ -177,6 +189,7 @@ def handle_text(m):
         bot.reply_to(m, text, parse_mode="Markdown", disable_web_page_preview=True)
         return
 
+    # 6. EMAIL OSINT
     if "@" in q and "." in q:
         bot.reply_to(m, "⏳ Провожу глубокий OSINT по email...")
         text = f"📧 **Email OSINT:** `{q}`\n\n"
@@ -199,13 +212,14 @@ def handle_text(m):
         except:
             pass
         text += "🔗 **Глубокая проверка:**\n"
-        text += f"• [HaveIBeenPwned](https://haveibeenpwned.com/account/{q}) — проверить утечки\n"
-        text += f"• [IntelX](https://intelx.io/?s={q}) — поиск в базах и DarkNet\n"
+        text += f"• [HaveIBeenPwned](https://haveibeenpwned.com/account/{q}) — утечки\n"
+        text += f"• [IntelX](https://intelx.io/?s={q}) — базы и DarkNet\n"
         text += f"• [Google](https://www.google.com/search?q=%22{q}%22) — упоминания\n"
         text += f"• [Hunter.io](https://hunter.io/search/{q}) — корпоративные связи\n"
         bot.reply_to(m, text, parse_mode="Markdown", disable_web_page_preview=True)
         return
 
+    # 7. Никнейм
     if "@" in q or re.match(r"^[a-zA-Z0-9_]{3,32}$", q):
         nick = q.replace("@", "")
         bot.reply_to(m, f"⏳ Ищу данные по нику: {nick}...")
@@ -217,4 +231,4 @@ def handle_text(m):
         return
 
 print("Меню-бот запущен!")
-bot.polling(non_stop=True)
+bot.polling(none_stop=True)
